@@ -98,6 +98,48 @@ function initUIComponents() {
             positionMismatchText.innerText = enabled ? '位置不整合抽出 ON' : '位置不整合抽出 OFF';
         }
     }
+
+    // --- 最寄りポート自動補完トグル・補完距離設定 ---
+    const nearestComplementCheckbox = document.getElementById('nearest-port-complement-checkbox');
+    const nearestComplementDistanceInput = document.getElementById('nearest-port-complement-distance-input');
+    if (nearestComplementCheckbox) {
+        nearestComplementCheckbox.checked = isNearestPortComplementEnabled;
+        if (nearestComplementDistanceInput) {
+            nearestComplementDistanceInput.disabled = !isNearestPortComplementEnabled;
+            nearestComplementDistanceInput.style.opacity = isNearestPortComplementEnabled ? '1' : '0.5';
+        }
+        nearestComplementCheckbox.addEventListener('change', function() {
+            isNearestPortComplementEnabled = nearestComplementCheckbox.checked;
+            saveToCache('nearest_port_complement_enabled', isNearestPortComplementEnabled);
+            if (nearestComplementDistanceInput) {
+                nearestComplementDistanceInput.disabled = !isNearestPortComplementEnabled;
+                nearestComplementDistanceInput.style.opacity = isNearestPortComplementEnabled ? '1' : '0.5';
+            }
+            updateFilterAndRender(false);
+            updateOutOfPortCount(cachedDashboardData);
+        });
+    }
+    if (nearestComplementDistanceInput) {
+        nearestComplementDistanceInput.value = String(nearestPortComplementDistanceM);
+        const applyComplementDistance = (allowFallback) => {
+            let val = parseFloat(nearestComplementDistanceInput.value);
+            if (isNaN(val) || val <= 0) {
+                if (!allowFallback) return;
+                val = 100;
+                nearestComplementDistanceInput.value = '100';
+            }
+            nearestPortComplementDistanceM = val;
+            saveToCache('nearest_port_complement_distance_m', val);
+            updateFilterAndRender(false);
+            updateOutOfPortCount(cachedDashboardData);
+        };
+        nearestComplementDistanceInput.addEventListener('change', function() {
+            applyComplementDistance(true);
+        });
+        nearestComplementDistanceInput.addEventListener('input', function() {
+            applyComplementDistance(false);
+        });
+    }
     // --- 右パネルのアコーディオン（折りたたみ）制御 ---
     const basemapHeader = document.getElementById('basemap-header-btn');
     const basemapPanel = document.getElementById('basemap-panel');
@@ -219,6 +261,7 @@ function initUIComponents() {
                     'is_port_selection_mode', 'selected_port_names',
                     'checked_legend_levels', 'selected_worker_mode',
                     'out_of_port_only_mode', 'out_of_port_layer_active', 'position_mismatch_mode',
+                    'nearest_port_complement_enabled', 'nearest_port_complement_distance_m',
                     'out_of_service_visible'
                 ];
                 keysToRemove.forEach(key => localStorage.removeItem(key));

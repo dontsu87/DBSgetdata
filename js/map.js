@@ -338,11 +338,37 @@ function preparePositionMismatchData(data) {
         return status.includes('利用中');
     };
 
-    // 対象となる不整合車両が1台でもあるかチェック（無ければ早期リターン）
-    const hasAnyMismatch = data.ports.some(port =>
-        Array.isArray(port.bikes) && port.bikes.some(shouldMismatchBike)
+    const isOutOfPortEntry = (port) => (
+        port.has_gps === false || port.lat === null || port.lon === null ||
+        (port.port_name && port.port_name.includes('ポート外'))
     );
-    if (!hasAnyMismatch) {
+
+    const complementEnabled = (typeof isNearestPortComplementEnabled === 'boolean') ? isNearestPortComplementEnabled : true;
+    const complementDistanceM = (typeof nearestPortComplementDistanceM === 'number' && nearestPortComplementDistanceM > 0)
+        ? nearestPortComplementDistanceM
+        : 100;
+
+    // ポート外車両を最寄り実在ポートへ自動補完するかの判定（利用中・一時駐輪・回収中・配置中は除外）
+    const shouldComplementOutOfPortBike = (port, bike) => {
+        if (!complementEnabled || !bike || !isOutOfPortEntry(port)) return false;
+        const status = String(bike.status || '');
+        if (status.includes('利用中') || status.includes('一時駐輪') || status.includes('回収中') || status.includes('配置中')) {
+            return false;
+        }
+        const vehicleLat = bike.vehicle_lat ?? bike.lat ?? null;
+        const vehicleLon = bike.vehicle_lon ?? bike.lon ?? null;
+        const latNum = parseFloat(vehicleLat);
+        const lonNum = parseFloat(vehicleLon);
+        return !isNaN(latNum) && !isNaN(lonNum) && latNum !== 0 && lonNum !== 0;
+    };
+
+    // 対象となる不整合車両・補完候補車両が1台でもあるかチェック（無ければ早期リターン）
+    const hasAnyTarget = data.ports.some(port =>
+        Array.isArray(port.bikes) && port.bikes.some(bike =>
+            shouldMismatchBike(bike) || shouldComplementOutOfPortBike(port, bike)
+        )
+    );
+    if (!hasAnyTarget) {
         return data;
     }
 
@@ -356,34 +382,56 @@ function preparePositionMismatchData(data) {
     const normalPorts = [];
     const normalPortsMap = new Map();
     const allMismatchBikes = [];
+    const allComplementBikes = [];
 
-    // パス1: 各ポートの通常車両をまとめ、不整合車両を抽出
+    // パス1: 各ポートの通常車両をまとめ、不整合車両・最寄り補完車両を抽出
     data.ports.forEach(port => {
         const normalBikes = [];
         (port.bikes || []).forEach(bike => {
-            if (!shouldMismatchBike(bike)) {
-                normalBikes.push(bike);
+            if (shouldMismatchBike(bike)) {
+                const vehicleLat = bike.vehicle_lat ?? bike.lat ?? null;
+                const vehicleLon = bike.vehicle_lon ?? bike.lon ?? null;
+                const nearest = findNearestPort(
+                    vehicleLat, vehicleLon, candidatePorts,
+                    bike.area_name || port.area_name, NEAREST_PORT_THRESHOLD_M
+                );
+
+                const movedBike = {
+                    ...bike,
+                    area_name: bike.area_name || port.area_name,
+                    lat: vehicleLat,
+                    lon: vehicleLon,
+                    mismatch_source_port: port.port_name || '不明',
+                    nearest_port_name: nearest ? nearest.port_name : null,
+                    nearest_port_distance_m: nearest ? nearest.distance_m : null,
+                    is_reassigned_to_nearest: !!nearest
+                };
+                allMismatchBikes.push(movedBike);
                 return;
             }
 
-            const vehicleLat = bike.vehicle_lat ?? bike.lat ?? null;
-            const vehicleLon = bike.vehicle_lon ?? bike.lon ?? null;
-            const nearest = findNearestPort(
-                vehicleLat, vehicleLon, candidatePorts,
-                bike.area_name || port.area_name, NEAREST_PORT_THRESHOLD_M
-            );
+            if (shouldComplementOutOfPortBike(port, bike)) {
+                const vehicleLat = bike.vehicle_lat ?? bike.lat ?? null;
+                const vehicleLon = bike.vehicle_lon ?? bike.lon ?? null;
+                const nearest = findNearestPort(
+                    vehicleLat, vehicleLon, candidatePorts,
+                    bike.area_name || port.area_name, complementDistanceM
+                );
+                if (nearest) {
+                    allComplementBikes.push({
+                        ...bike,
+                        area_name: bike.area_name || port.area_name,
+                        lat: vehicleLat,
+                        lon: vehicleLon,
+                        nearest_port_name: nearest.port_name,
+                        nearest_port_distance_m: nearest.distance_m,
+                        is_complemented_to_nearest: true
+                    });
+                    return;
+                }
+            }
 
-            const movedBike = {
-                ...bike,
-                area_name: bike.area_name || port.area_name,
-                lat: vehicleLat,
-                lon: vehicleLon,
-                mismatch_source_port: port.port_name || '不明',
-                nearest_port_name: nearest ? nearest.port_name : null,
-                nearest_port_distance_m: nearest ? nearest.distance_m : null,
-                is_reassigned_to_nearest: !!nearest
-            };
-            allMismatchBikes.push(movedBike);
+            normalBikes.push(bike);
         });
 
         const normalPort = {
@@ -395,6 +443,17 @@ function preparePositionMismatchData(data) {
         };
         normalPorts.push(normalPort);
         normalPortsMap.set(normalPort.port_name, normalPort);
+    });
+
+    // パス2a: ポート外からの自動補完車両を最寄り実在ポートへ配属
+    allComplementBikes.forEach(bike => {
+        if (bike.nearest_port_name && normalPortsMap.has(bike.nearest_port_name)) {
+            const targetPort = normalPortsMap.get(bike.nearest_port_name);
+            targetPort.bikes.push(bike);
+            targetPort.total_bikes += 1;
+            if (Number(bike.alert_level) > 0) targetPort.alert_bikes_count += 1;
+            targetPort.max_alert_level = Math.max(targetPort.max_alert_level, Number(bike.alert_level) || 0);
+        }
     });
 
     // パス2: 不整合車両を、100m以内の最寄り実在ポートへ再配属。最寄りがない場合は仮想ポートへ
@@ -908,6 +967,12 @@ function renderDashboardWithFilter(data, checkedLevels, targetStatuses, shouldFi
                 const positionMismatchBadge = bike.port_position_mismatch
                     ? `<span style="font-size: 12px; margin-right: 2px; display: inline-flex; align-items: center; color:#dc2626;" title="${mismatchTitle}">⚠️</span>`
                     : '';
+                const complementDistText = (typeof bike.nearest_port_distance_m === 'number')
+                    ? `約${Math.round(bike.nearest_port_distance_m)}m`
+                    : '';
+                const complementedPortBadge = bike.is_complemented_to_nearest
+                    ? `<span style="font-size: 11px; margin-right: 2px; display: inline-flex; align-items: center; color:#0284c7;" title="最寄りポート自動補完${complementDistText ? `（${complementDistText}）` : ''}">📍</span>`
+                    : '';
                 const bikeStatusTrimmed = bike.status ? bike.status.trim() : '';
                 const isBikeHighlighted = checkedHighlightStatuses.includes(bikeStatusTrimmed);
                 let bikeHighlightBadge = '';
@@ -991,6 +1056,7 @@ function renderDashboardWithFilter(data, checkedLevels, targetStatuses, shouldFi
                             ${bikeHighlightBadge}
                             ${bikeUnlockedBadge}
                             ${positionMismatchBadge}
+                            ${complementedPortBadge}
                             <span class="badge ${badgeClass}">${badgeName}</span>
                             ${iconsStackHtml}
                             ${unregisteredBadge}

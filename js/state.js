@@ -59,6 +59,8 @@ let selectedPortNames = loadFromCache('selected_port_names', []);
 let isReplacedModeEnabled = loadFromCache('is_replaced_mode_enabled', true);
 let isOutOfPortOnlyMode = loadFromCache('out_of_port_only_mode', false);
 let isPositionMismatchMode = loadFromCache('position_mismatch_mode', false);
+let isNearestPortComplementEnabled = loadFromCache('nearest_port_complement_enabled', true);
+let nearestPortComplementDistanceM = loadFromCache('nearest_port_complement_distance_m', 100);
 // サービス再開後の既定はOFF: 停止中・利用者非公開の提供外ポートを隠す。
 // 利用者が明示的に保存した設定は尊重し、表示状態リセット時はキー削除によりOFFへ戻る。
 let isOutOfServiceVisible = loadFromCache('out_of_service_visible', false);
