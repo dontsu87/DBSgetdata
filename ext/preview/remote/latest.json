@@ -1,8 +1,8 @@
 {
-  "version": "202610291655",
-  "bundle": "bundle-202610291655.js",
-  "sha256": "a6e692bed4c9a7894fb17ad8bf6ff603eecd46bc6f5cbdae5bc674e96dcfa6b3",
-  "signature": "EWqrdOLGEknbVxuYLFN6Yq2YXpef67pmukVh7VEew3R63agjJ+iQ7TYYKHLzR8GVnPoRCeuJbcBlrZHDqQrgRA==",
+  "version": "202612031555",
+  "bundle": "bundle-202612031555.js",
+  "sha256": "18e2cf0d07be66970513162bd2967df585e4096d3fc87dd801feec9b803d89eb",
+  "signature": "RrIsuzRT2uGwtfp+t0TRUUc59nB2oDFdAXR3r6QmX845Bzl0RqVBg+GfCxaphSJGqXzRIYC3Jzb9UFA1rSswgQ==",
   "minExtensionVersion": "0.1.1",
   "changelog": "preview hardening validation"
 }
