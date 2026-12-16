@@ -1,0 +1,8 @@
+{
+  "version": "202612032008",
+  "bundle": "bundle-202612032008.js",
+  "sha256": "d7d501b916650a903f8078bbdf1872cbe4b74fd6109d487dacdee7adae9b15e1",
+  "signature": "c2zQs/uyxkKO2a4OzyO6lpexphsHSsiW6IL1knfjdK/ZEgVknA84v6ZIm5G9VeRdM64/TsRXriey8CdnKHJXHQ==",
+  "minExtensionVersion": "0.1.1",
+  "changelog": "preview hardening validation"
+}

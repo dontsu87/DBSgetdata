@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URL移行のお知らせ | 再配置サポートアプリ</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+            background: #f1f5f9;
+            color: #0f172a;
+            margin: 0;
+            padding: 24px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+        .card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            max-width: 520px;
+            width: 100%;
+            padding: 28px 24px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+            text-align: center;
+        }
+        .badge {
+            display: inline-block;
+            background: #e0f2fe;
+            color: #0369a1;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 12px;
+            border-radius: 999px;
+            margin-bottom: 12px;
+        }
+        h1 {
+            font-size: 20px;
+            margin: 0 0 12px;
+            line-height: 1.4;
+            color: #0f172a;
+        }
+        p {
+            font-size: 14px;
+            color: #475569;
+            line-height: 1.6;
+            margin: 0 0 22px;
+        }
+        .btn-primary {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+            background: #16a34a;
+            color: #ffffff;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 16px;
+            padding: 14px 16px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+        .btn-primary:hover {
+            background: #15803d;
+        }
+        .btn-secondary {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+            background: #f1f5f9;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 10px 16px;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+        .btn-secondary:hover {
+            background: #e2e8f0;
+        }
+        .note {
+            margin-top: 20px;
+            padding-top: 14px;
+            border-top: 1px solid #e2e8f0;
+            font-size: 12px;
+            color: #64748b;
+            text-align: left;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="badge">URL移行のお知らせ</div>
+        <h1 style="margin-bottom: 22px;">バッテリー低下車両マップは<br>新しいURLへ移行しました</h1>
+        <a id="open-link" class="btn-primary" href="https://dbs-rebalance-support.pages.dev/">新しいページを開く</a>
+        <div class="note">
+            ・スマホのホーム画面に追加している場合は、新しいページを開いたあとに「ホーム画面に追加」し直してください。<br>
+            ・ブックマークしている場合は、新しいURLへ変更をお願いします。
+        </div>
+    </div>
+    <script>
+        (function () {
+            var NEW_ORIGIN = "https://dbs-rebalance-support.pages.dev/";
+            var search = window.location.search || "";
+            var hash = window.location.hash || "";
+            var nextUrl = NEW_ORIGIN + search + hash;
+
+            var linkEl = document.getElementById("open-link");
+            linkEl.href = nextUrl;
+        })();
+    </script>
+</body>
+</html>

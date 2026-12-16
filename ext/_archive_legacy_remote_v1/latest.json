@@ -1,0 +1,8 @@
+{
+  "version": "202612072049",
+  "bundle": "bundle-202612072049.js",
+  "sha256": "6e8b107999c00b98b9a5da020f00f1090a034cea4489c1767f692d573e4f84b5",
+  "signature": "QG5rg/Vvtk7ssz6cSsfLq8m3jCOWvK/NPjTmvDDb3Fo2hxOHNANSm26PsQbCFBsttkWAFGV530C7gDE9C5g46g==",
+  "minExtensionVersion": "0.1.1",
+  "changelog": "--changelog 1日パス提携窓口 利用明細データ抽出(CSV出力)機能を追加"
+}
