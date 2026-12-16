@@ -106,6 +106,14 @@
         (function () {
             var NEW_ORIGIN = "https://dbs-rebalance-support.pages.dev/";
             var search = window.location.search || "";
+            if (!search) {
+                try {
+                    var saved = localStorage.getItem("pwa_search_query") || "";
+                    if (saved) {
+                        search = saved.charAt(0) === "?" ? saved : "?" + saved;
+                    }
+                } catch (e) {}
+            }
             var hash = window.location.hash || "";
             var nextUrl = NEW_ORIGIN + search + hash;
 
